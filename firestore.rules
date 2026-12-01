@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// ============================================================================
+// Firestore Security Rules for PortFlow Billing (customer-invoice-system)
+// Option A: Multi-Device Internal Sync (Direct read/write on portflow_data)
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /portflow_data/{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
+
+// ============================================================================
+// Option B (Recommended for Public Internet / Production with Firebase Auth):
+// Replace Option A above with the rules below once Firebase Auth is enabled:
+//
+// service cloud.firestore {
+//   match /databases/{database}/documents {
+//     match /portflow_data/{document=**} {
+//       allow read, write: if request.auth != null;
+//     }
+//   }
+// }
+// ============================================================================
