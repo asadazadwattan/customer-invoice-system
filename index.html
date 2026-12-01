@@ -89,6 +89,15 @@
           </div>
         </div>
 
+        <!-- Global Quick Search (Ctrl+K) -->
+        <div class="relative">
+          <div class="relative">
+            <input id="sidebar-global-search" type="text" oninput="runGlobalSearch(this.value)" placeholder="Quick search (Ctrl+K)..." class="w-full pl-8 pr-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs text-white placeholder-slate-400 outline-none focus:ring-2 focus:ring-sky-500">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <div id="sidebar-search-results" class="hidden absolute left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto z-50 divide-y divide-slate-800 text-xs"></div>
+        </div>
+
         <!-- 3D Left Tabs -->
         <nav class="space-y-2.5" aria-label="Main Navigation">
           <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-1">Workspace Tabs</div>
@@ -171,8 +180,12 @@
             <h1 class="text-xl font-black text-slate-900 tracking-tight">Receivables Dashboard</h1>
             <p class="text-xs text-slate-600">Multicurrency remaining balances, customer advance wallets & WhatsApp reminders</p>
           </div>
-          <div class="flex items-center gap-2">
-            <input id="dash-search" type="text" oninput="renderDashboard()" placeholder="Search customer or phone..." class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl shadow-xs focus:ring-2 focus:ring-sky-500 outline-none w-52">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer shadow-xs">
+              <input id="dash-only-unpaid" type="checkbox" onchange="renderDashboard()" class="rounded accent-amber-600">
+              <span>Only Unpaid</span>
+            </label>
+            <input id="dash-search" type="text" oninput="renderDashboard()" placeholder="Search customer or phone..." class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl shadow-xs focus:ring-2 focus:ring-sky-500 outline-none w-48">
             <select id="dash-currency-filter" onchange="renderDashboard()" class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl shadow-xs outline-none font-semibold">
               <option value="ALL">All Currencies</option>
             </select>
@@ -236,6 +249,10 @@
               <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Template</label>
               <select id="stmt-template-select" onchange="selectTemplate(this.value)" class="px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none font-semibold"></select>
             </div>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-2 mt-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer">
+              <input id="stmt-only-unpaid" type="checkbox" onchange="renderStatement()" class="rounded accent-amber-600">
+              <span>Only Unpaid</span>
+            </label>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -244,9 +261,20 @@
             <button onclick="openWalletDepositModal(state.selectedCustomerId)" class="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-200 font-bold">+ Advance Deposit</button>
             <button onclick="sendWhatsAppReminder(state.selectedCustomerId)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">WhatsApp Reminder</button>
             <button onclick="openCustomerPortalPreview(state.selectedCustomerId)" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">Customer Portal</button>
+            <button onclick="downloadSnapshotPNG('statement')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold">Snapshot PNG</button>
             <button onclick="shareStatement()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold">Share</button>
             <button onclick="downloadStatementPDF()" class="btn-3d-dark px-3.5 py-2 rounded-xl text-white font-bold">Download PDF (Landscape)</button>
             <button onclick="printSection('statement')" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold">Print</button>
+          </div>
+        </div>
+
+        <!-- Bulk Actions Bar when checkboxes selected -->
+        <div id="stmt-bulk-bar" class="no-print hidden bg-sky-900 text-white px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs shadow-md">
+          <span id="stmt-bulk-count" class="font-bold">0 container(s) selected</span>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="bulkGenerateInvoices()" class="px-3 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold">Generate Invoices for Selected</button>
+            <button onclick="bulkShareWhatsApp()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-bold">Share Selected on WhatsApp</button>
+            <button onclick="clearBulkSelection()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Clear</button>
           </div>
         </div>
 
@@ -312,6 +340,7 @@
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
                   <tr>
+                    <th class="no-print py-2.5 px-2 w-8 text-center"><input id="stmt-select-all" type="checkbox" onchange="toggleSelectAllContainers(this.checked)" class="rounded accent-sky-600"></th>
                     <th class="py-2.5 px-3">Container No.</th>
                     <th class="py-2.5 px-3">Size / Type</th>
                     <th class="py-2.5 px-3">Cleared / Delivery Date</th>
@@ -357,6 +386,7 @@
                 <button onclick="editActiveInvoiceContainer()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold">Edit Charges</button>
                 <button onclick="deleteActiveInvoice()" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold">Delete</button>
                 <button onclick="shareActiveSingleInvoice()" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-semibold">Share</button>
+                <button onclick="downloadSnapshotPNG('invoice')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold">Snapshot PNG</button>
                 <button onclick="downloadSingleInvoicePDF()" class="btn-3d-dark px-3 py-1.5 rounded-lg text-white font-bold">Download PDF (Portrait)</button>
                 <button onclick="printSection('invoice')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold">Print</button>
               </div>
@@ -587,6 +617,10 @@ service cloud.firestore {
                   <div><label class="block font-semibold text-slate-700 mb-1">Phone / WhatsApp</label><input id="set-comp-phone" type="text" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg"></div>
                   <div><label class="block font-semibold text-slate-700 mb-1">Company Email</label><input id="set-comp-email" type="email" placeholder="billing@company.com" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg"></div>
                   <div class="sm:col-span-2"><label class="block font-semibold text-slate-700 mb-1">Office Address</label><input id="set-comp-address" type="text" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg"></div>
+                  <div class="sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 mb-1">WhatsApp Reminder Template <span class="font-normal text-slate-400">({customer}, {company}, {containers}, {balances}, {phone}, {email})</span></label>
+                    <textarea id="set-wa-template" rows="3" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-[11px] font-mono"></textarea>
+                  </div>
                 </div>
               </div>
             </div>
@@ -712,8 +746,12 @@ service cloud.firestore {
       <div class="p-6 space-y-5 text-xs max-h-[78vh] overflow-y-auto">
         <input type="hidden" id="ce-id">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="sm:col-span-2"><label class="block font-semibold text-slate-700 mb-1">Customer *</label><select id="ce-customer" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"></select></div>
-          <div><label class="block font-semibold text-slate-700 mb-1">Container Number *</label><input id="ce-number" type="text" placeholder="MSKU7281940" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase"></div>
+          <div class="sm:col-span-2"><label class="block font-semibold text-slate-700 mb-1">Customer *</label><select id="ce-customer" onchange="checkDuplicateContainerNumber()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"></select></div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Container Number *</label>
+            <input id="ce-number" type="text" oninput="checkDuplicateContainerNumber()" placeholder="MSKU7281940" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase">
+            <div id="ce-dup-warn" class="hidden text-[10px] font-bold text-red-600 mt-0.5">Already exists for this customer!</div>
+          </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Size / Type</label>
             <select id="ce-size" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
@@ -722,19 +760,35 @@ service cloud.firestore {
           </div>
           <div><label class="block font-semibold text-slate-700 mb-1">Cleared / Delivery Date</label><input id="ce-date" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
           <div><label class="block font-semibold text-slate-700 mb-1">Default Currency</label><select id="ce-default-currency" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold"></select></div>
+          <div id="ce-bulk-toggle-wrap" class="sm:col-span-2 flex items-end">
+            <button type="button" onclick="toggleBulkContainersInput()" class="px-3 py-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold text-xs w-full text-center">+ Bulk Add Multiple Containers (Same Charges)</button>
+          </div>
+        </div>
+
+        <div id="ce-bulk-wrap" class="hidden p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="font-bold text-sky-950 text-[11px]">Paste Multiple Container Numbers (one per line or comma-separated):</label>
+            <button type="button" onclick="toggleBulkContainersInput(false)" class="text-sky-800 font-bold">&times;</button>
+          </div>
+          <textarea id="ce-bulk-numbers" rows="2" placeholder="MSKU1111111&#10;MSKU2222222&#10;CMAU3333333" class="w-full p-2 border border-sky-300 rounded-lg font-mono text-xs uppercase bg-white"></textarea>
         </div>
 
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 class="font-bold text-slate-900 uppercase tracking-wider text-[11px]">Container Charges (Manual Sell, Cost & Currency)</h4>
-              <span class="text-[11px] text-slate-500">Cost is internal for Profit analytics and never printed on customer invoices</span>
+              <span class="text-[11px] text-slate-500">Tip: Press <kbd class="px-1 py-0.5 bg-white border rounded text-[10px]">Enter</kbd> in Bill/Cost to add next row fast</span>
             </div>
-            <button type="button" onclick="addChargeRow('')" class="btn-3d-sky inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-slate-950 font-bold text-xs">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-              Add Charge
-            </button>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="copyLastContainerCharges()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs">Copy Last Container</button>
+              <button type="button" onclick="saveCurrentAsPreset()" class="px-2.5 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-200 font-semibold text-xs">Save Preset</button>
+              <button type="button" onclick="addChargeRow('')" class="btn-3d-sky inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-slate-950 font-bold text-xs">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                Add Charge
+              </button>
+            </div>
           </div>
+          <div id="ce-presets-bar" class="hidden flex-wrap items-center gap-1.5 pt-1"></div>
           <div class="flex flex-wrap items-center gap-1.5 pt-1">
             <span class="text-[10px] font-bold text-slate-500 uppercase mr-1">Suggestions:</span>
             <div id="ce-suggestion-chips" class="flex flex-wrap gap-1.5"></div>
@@ -816,8 +870,23 @@ service cloud.firestore {
         <div id="pay-wallet-hint" class="p-2.5 rounded-lg bg-violet-50 border border-violet-200 text-violet-900 text-[11px] hidden"></div>
         <div><label class="block font-semibold text-slate-700 mb-1">Apply To Container (Optional)</label><select id="pay-container-id" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"></select></div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="block font-semibold text-slate-700 mb-1">Currency</label><select id="pay-currency" onchange="updatePayWalletHint()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold"></select></div>
-          <div><label class="block font-semibold text-slate-700 mb-1">Amount Received *</label><input id="pay-amount" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"></div>
+          <div><label class="block font-semibold text-slate-700 mb-1">Apply Currency</label><select id="pay-currency" onchange="updatePayWalletHint()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold"></select></div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-semibold text-slate-700">Amount *</label>
+              <button type="button" onclick="fillFullRemainingPayment()" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded hover:bg-emerald-100">Full Pay</button>
+            </div>
+            <input id="pay-amount" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono">
+          </div>
+        </div>
+        <!-- Cross-Currency Converter -->
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Cross-Currency Payment Converter (Optional)</div>
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <select id="pay-fx-received-cur" class="col-span-4 px-2 py-1 border border-slate-300 rounded bg-white text-xs font-semibold"></select>
+            <input id="pay-fx-received-amt" type="number" step="0.01" placeholder="Cash received" class="col-span-5 px-2 py-1 border border-slate-300 rounded font-mono text-xs bg-white">
+            <button type="button" onclick="applyCrossCurrencyPayment()" class="col-span-3 px-2 py-1 rounded bg-slate-900 text-white font-bold text-[11px]">Convert</button>
+          </div>
         </div>
         <label class="flex items-center gap-2 text-violet-900 font-semibold cursor-pointer">
           <input id="pay-from-wallet" type="checkbox" class="rounded accent-violet-600">
@@ -894,7 +963,10 @@ service cloud.firestore {
     </div>
   </div>
 
-  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700"></div>
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 items-center gap-3">
+    <span id="toast-msg"></span>
+    <button id="toast-undo-btn" type="button" onclick="executeUndo()" class="hidden px-2.5 py-0.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-[11px]">Undo</button>
+  </div>
 
   <script>
     const CURRENCIES = ['PKR', 'AED', 'USD', 'SAR', 'AFN', 'TOMAN', 'GBP', 'EURO'];
@@ -1187,6 +1259,8 @@ service cloud.firestore {
     // =========================================================================
     const DEFAULT_COMPANY_LOGO = 'data:image/jpeg;base64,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';
 
+    const DEFAULT_WA_TEMPLATE = 'Assalam-o-Alaikum *{customer}* ({company}),\n\nThis is a friendly balance reminder from *{companyName}* regarding your cleared/delivered containers ({containers} unit(s)).\n\n*Remaining Payable Balance:*\n{balances}\n\nPlease arrange remittance at your earliest convenience. Contact: {phone} / {email}';
+
     const DEFAULT_COMPANY = {
       name: 'AZAD WATTAN GENERAL TRADING CO.',
       phone: '+92-320-8888688 / +92-345-8888688',
@@ -1197,7 +1271,8 @@ service cloud.firestore {
       logoPdfW: 180,
       logoPdfH: 180,
       showQr: true,
-      templateId: 'tpl-01'
+      templateId: 'tpl-01',
+      waTemplate: DEFAULT_WA_TEMPLATE
     };
 
     function createDefaultState() {
@@ -1206,6 +1281,7 @@ service cloud.firestore {
         fxRates: { PKR: 278.5, AED: 3.6725, USD: 1.0, SAR: 3.75, AFN: 70.5, TOMAN: 62000, GBP: 0.79, EURO: 0.92 },
         firebase: { ...DEFAULT_FIREBASE_CONFIG },
         syncMeta: { updatedAt: 0, deviceId: DEVICE_ID },
+        ratePresets: [],
         staffUsers: [
           { id: 'u-admin', name: 'Operations Manager', role: 'ADMIN', pin: '1234' },
           { id: 'u-billing', name: 'Billing Officer', role: 'BILLING', pin: '0000' },
@@ -1326,7 +1402,7 @@ service cloud.firestore {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.customers) && Array.isArray(parsed.containers)) {
             parsed.containers = parsed.containers.map(normalizeContainer);
-            parsed.customers = parsed.customers.map(cu => ({ ...cu, wallet: cu.wallet || {} }));
+            parsed.customers = parsed.customers.map(cu => ({ ...cu, wallet: cu.wallet || {}, pinned: !!cu.pinned }));
             if (!parsed.firebase || !parsed.firebase.projectId) parsed.firebase = { ...DEFAULT_FIREBASE_CONFIG };
             if (!parsed.company || parsed.company.name === 'PortFlow Logistics & Clearing Ltd.') {
               const keepQr = parsed.company?.showQr;
@@ -1336,9 +1412,11 @@ service cloud.firestore {
               if (keepTpl) parsed.company.templateId = keepTpl;
             }
             if (!parsed.company.email) parsed.company.email = DEFAULT_COMPANY.email;
+            if (!parsed.company.waTemplate) parsed.company.waTemplate = DEFAULT_WA_TEMPLATE;
             delete parsed.company.taxId;
             if (parsed.company.showQr === undefined) parsed.company.showQr = true;
             if (!parsed.company.templateId) parsed.company.templateId = 'tpl-01';
+            if (!Array.isArray(parsed.ratePresets)) parsed.ratePresets = [];
             if (!parsed.staffUsers) parsed.staffUsers = createDefaultState().staffUsers;
             if (!parsed.activeUserId) parsed.activeUserId = parsed.staffUsers[0]?.id || 'u-admin';
             if (!Array.isArray(parsed.auditLog)) parsed.auditLog = [];
@@ -1479,11 +1557,30 @@ service cloud.firestore {
         : 'PF';
     }
 
-    function showToast(msg) {
+    window._undoFn = null;
+    function showToast(msg, undoFn = null) {
       const el = document.getElementById('toast');
-      el.textContent = msg; el.classList.remove('hidden');
+      const msgEl = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('toast-undo-btn');
+      msgEl.textContent = msg;
+      window._undoFn = typeof undoFn === 'function' ? undoFn : null;
+      undoBtn.classList.toggle('hidden', !window._undoFn);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+        window._undoFn = null;
+      }, window._undoFn ? 5000 : 2800);
+    }
+    function executeUndo() {
+      const fn = window._undoFn;
+      window._undoFn = null;
+      const el = document.getElementById('toast');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+      if (typeof fn === 'function') fn();
     }
     function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
     function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
@@ -1502,6 +1599,73 @@ service cloud.firestore {
     }
 
     // =========================================================================
+    // GLOBAL QUICK SEARCH (Ctrl+K) & PINNING
+    // =========================================================================
+    function runGlobalSearch(q) {
+      const box = document.getElementById('sidebar-search-results');
+      const term = (q || '').trim().toLowerCase();
+      if (!term) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const hits = [];
+      state.customers.forEach(cu => {
+        if ((cu.name || '').toLowerCase().includes(term) || (cu.company || '').toLowerCase().includes(term) || (cu.phone || '').toLowerCase().includes(term)) {
+          hits.push({ type: 'customer', id: cu.id, title: cu.name, sub: `${cu.company || ''} • ${cu.code || ''}` });
+        }
+      });
+      state.containers.forEach(c => {
+        if ((c.number || '').toLowerCase().includes(term)) {
+          const cu = state.customers.find(x => x.id === c.customerId);
+          hits.push({ type: 'container', id: c.id, customerId: c.customerId, title: c.number, sub: `Container (${c.size}) • ${cu ? cu.name : ''}` });
+        }
+      });
+      state.singleInvoices.forEach(inv => {
+        if ((inv.id || '').toLowerCase().includes(term)) {
+          const c = state.containers.find(x => x.id === inv.containerId);
+          hits.push({ type: 'invoice', id: inv.id, title: inv.id, sub: `Single Invoice • ${c ? c.number : ''}` });
+        }
+      });
+      if (!hits.length) {
+        box.innerHTML = `<div class="p-3 text-slate-400 text-center">No matches for "${term}"</div>`;
+      } else {
+        box.innerHTML = hits.slice(0, 14).map(h => `
+          <button type="button" onclick="jumpSearch('${h.type}','${h.id}','${h.customerId || ''}')" class="w-full text-left px-3 py-2 hover:bg-slate-800 transition flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-white truncate">${h.title}</div>
+              <div class="text-[10px] text-slate-400 truncate">${h.sub}</div>
+            </div>
+            <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${h.type === 'customer' ? 'bg-sky-900 text-sky-300' : h.type === 'container' ? 'bg-amber-900 text-amber-300' : 'bg-emerald-900 text-emerald-300'}">${h.type}</span>
+          </button>
+        `).join('');
+      }
+      box.classList.remove('hidden');
+    }
+
+    function jumpSearch(type, id, customerId) {
+      const box = document.getElementById('sidebar-search-results');
+      const inp = document.getElementById('sidebar-global-search');
+      box.classList.add('hidden');
+      if (inp) inp.value = '';
+      if (type === 'customer') {
+        openCustomerStatement(id);
+      } else if (type === 'container') {
+        if (customerId) state.selectedCustomerId = customerId;
+        switchTab('statement');
+        openContainerChargesModal(id);
+      } else if (type === 'invoice') {
+        openSingleInvoice(id);
+      }
+    }
+
+    function togglePinCustomer(custId) {
+      const cust = state.customers.find(c => c.id === custId);
+      if (!cust) return;
+      cust.pinned = !cust.pinned;
+      persistState();
+      renderDashboard();
+      if (currentTab === 'statement') renderStatement();
+      showToast(cust.pinned ? `Pinned ${cust.name}` : `Unpinned ${cust.name}`);
+    }
+
+    // =========================================================================
     // TAB 1: DASHBOARD
     // =========================================================================
     function renderDashboard() {
@@ -1509,6 +1673,7 @@ service cloud.firestore {
       if (filterSelect.options.length === 1) CURRENCIES.forEach(cur => filterSelect.add(new Option(cur, cur)));
       const selectedCur = filterSelect.value;
       const query = (document.getElementById('dash-search').value || '').toLowerCase().trim();
+      const onlyUnpaid = !!document.getElementById('dash-only-unpaid')?.checked;
       const globalRemaining = emptyCurrencyMap();
       let totalUsdEquiv = 0;
 
@@ -1532,13 +1697,15 @@ service cloud.firestore {
       const tbody = document.getElementById('dash-customer-tbody');
       let rowsHtml = '', visibleCount = 0;
 
-      state.customers.forEach(cust => {
+      const sortedCustomers = [...state.customers].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      sortedCustomers.forEach(cust => {
         if (query && !cust.name.toLowerCase().includes(query) && !cust.company.toLowerCase().includes(query) && !cust.phone.toLowerCase().includes(query)) return;
         const b = getCustomerBalances(cust.id);
         if (selectedCur !== 'ALL' && b.billed[selectedCur] === 0 && b.remaining[selectedCur] === 0) return;
+        const hasRem = CURRENCIES.some(c => b.remaining[c] > 0.001);
+        if (onlyUnpaid && !hasRem) return;
 
         visibleCount++;
-        const hasRem = CURRENCIES.some(c => b.remaining[c] > 0.001);
         const walletMap = emptyCurrencyMap();
         Object.entries(cust.wallet || {}).forEach(([cur, val]) => { if (CURRENCIES.includes(cur)) walletMap[cur] = Number(val) || 0; });
         const hasWallet = CURRENCIES.some(c => walletMap[c] > 0.001);
@@ -1546,10 +1713,13 @@ service cloud.firestore {
         rowsHtml += `
           <tr class="hover:bg-sky-50/40 transition">
             <td class="py-3 px-4">
-              <button onclick="openCustomerStatement('${cust.id}')" class="text-left group">
-                <div class="font-bold text-slate-900 group-hover:text-sky-600 transition">${cust.name}</div>
-                <div class="text-[11px] text-slate-500">${cust.company} • ${cust.phone}</div>
-              </button>
+              <div class="flex items-start gap-2">
+                <button type="button" onclick="togglePinCustomer('${cust.id}')" title="${cust.pinned ? 'Unpin favorite' : 'Pin customer to top'}" class="text-sm leading-none mt-0.5 ${cust.pinned ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">&#9733;</button>
+                <button onclick="openCustomerStatement('${cust.id}')" class="text-left group">
+                  <div class="font-bold text-slate-900 group-hover:text-sky-600 transition">${cust.name}</div>
+                  <div class="text-[11px] text-slate-500">${cust.company} • ${cust.phone}</div>
+                </button>
+              </div>
             </td>
             <td class="py-3 px-4 text-center font-bold text-slate-700">${b.count}</td>
             <td class="py-3 px-4">${renderCurrencyPills(b.billed, 'bg-slate-100 text-slate-800')}</td>
@@ -1589,18 +1759,28 @@ service cloud.firestore {
       populateTemplateSelects();
       const tpl = getActiveTemplate();
       const custSelect = document.getElementById('stmt-customer-select');
-      custSelect.innerHTML = state.customers.map(c => `<option value="${c.id}">${c.name} — ${c.company}</option>`).join('');
+      const sortedCusts = [...state.customers].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      custSelect.innerHTML = sortedCusts.map(c => `<option value="${c.id}">${c.pinned ? '★ ' : ''}${c.name} — ${c.company}</option>`).join('');
       if (!state.customers.some(c => c.id === state.selectedCustomerId) && state.customers.length) state.selectedCustomerId = state.customers[0].id;
       custSelect.value = state.selectedCustomerId;
 
       const curFilter = document.getElementById('stmt-currency-filter');
       if (curFilter.options.length === 1) CURRENCIES.forEach(cur => curFilter.add(new Option(cur, cur)));
       const filterCur = curFilter.value;
+      const onlyUnpaid = !!document.getElementById('stmt-only-unpaid')?.checked;
 
       const cust = state.customers.find(c => c.id === state.selectedCustomerId);
       if (!cust) return;
 
-      const containers = state.containers.filter(c => c.customerId === cust.id && (filterCur === 'ALL' || (c.charges || []).some(ch => ch.currency === filterCur)));
+      const containers = state.containers.filter(c => {
+        if (c.customerId !== cust.id) return false;
+        if (filterCur !== 'ALL' && !(c.charges || []).some(ch => ch.currency === filterCur)) return false;
+        if (onlyUnpaid) {
+          const cb = getContainerBalances(c);
+          if (!CURRENCIES.some(cur => cb.remaining[cur] > 0.001)) return false;
+        }
+        return true;
+      });
       const balances = getCustomerBalances(cust.id);
 
       const sheetEl = document.getElementById('statement-printable-area');
@@ -1662,6 +1842,8 @@ service cloud.firestore {
       }
 
       const tbody = document.getElementById('stmt-containers-tbody');
+      const selAll = document.getElementById('stmt-select-all');
+      if (selAll) selAll.checked = false;
       tbody.innerHTML = containers.length ? containers.map(c => {
         const cb = getContainerBalances(c);
         const hasRem = CURRENCIES.some(cur => cb.remaining[cur] > 0.001);
@@ -1669,6 +1851,7 @@ service cloud.firestore {
         const attCount = (c.attachments || []).length;
         return `
           <tr class="hover:bg-sky-50/40 transition">
+            <td class="no-print py-2.5 px-2 text-center"><input type="checkbox" class="stmt-row-chk rounded accent-sky-600" value="${c.id}" onchange="updateBulkSelectionUI()"></td>
             <td class="py-2.5 px-3">
               <button onclick="openContainerChargesModal('${c.id}')" title="Click to view all charges of ${c.number}" class="font-mono font-bold text-sky-700 hover:text-sky-900 underline decoration-sky-400 underline-offset-2">${c.number}</button>
               <div class="text-[10px] text-slate-400">${(c.charges || []).length} charge(s)${attCount ? ` • ${attCount} file(s)` : ''}</div>
@@ -1689,7 +1872,8 @@ service cloud.firestore {
             </td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400">No containers found. Click "+ Add Container" above.</td></tr>`;
+      }).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-400">No containers found. Click "+ Add Container" above.</td></tr>`;
+      updateBulkSelectionUI();
 
       const custPays = state.payments.filter(p => p.customerId === cust.id);
       document.getElementById('stmt-payments-list').innerHTML = custPays.length
@@ -1703,7 +1887,71 @@ service cloud.firestore {
         : '<div class="text-slate-400">No payments recorded yet.</div>';
     }
 
-    // Feature 4: Automated WhatsApp Balance Reminder
+    function getSelectedStmtContainerIds() {
+      return Array.from(document.querySelectorAll('.stmt-row-chk:checked')).map(el => el.value);
+    }
+    function updateBulkSelectionUI() {
+      const ids = getSelectedStmtContainerIds();
+      const bar = document.getElementById('stmt-bulk-bar');
+      const cnt = document.getElementById('stmt-bulk-count');
+      if (cnt) cnt.textContent = `${ids.length} selected`;
+      if (bar) bar.classList.toggle('hidden', ids.length === 0);
+    }
+    function toggleSelectAllContainers(checked) {
+      document.querySelectorAll('.stmt-row-chk').forEach(chk => { chk.checked = !!checked; });
+      updateBulkSelectionUI();
+    }
+    function clearBulkSelection() {
+      const selAll = document.getElementById('stmt-select-all');
+      if (selAll) selAll.checked = false;
+      document.querySelectorAll('.stmt-row-chk').forEach(chk => { chk.checked = false; });
+      updateBulkSelectionUI();
+    }
+    function bulkGenerateInvoices() {
+      if (!canModifyData()) return;
+      const ids = getSelectedStmtContainerIds();
+      if (!ids.length) return;
+      let created = 0, nextNum = getNextInvoiceSeqNumber();
+      const yr = new Date().getFullYear(), today = new Date().toISOString().slice(0, 10);
+      ids.forEach(cid => {
+        if (state.singleInvoices.some(i => i.containerId === cid)) return;
+        const c = state.containers.find(x => x.id === cid);
+        if (!c) return;
+        let cand = `INV-${yr}-${nextNum}`;
+        while (state.singleInvoices.some(i => i.id === cand)) { nextNum++; cand = `INV-${yr}-${nextNum}`; }
+        state.singleInvoices.unshift({ id: cand, containerId: c.id, customerId: c.customerId, issuedDate: today });
+        state.activeInvoiceId = cand;
+        nextNum++;
+        created++;
+      });
+      if (created > 0) {
+        addAudit(`Bulk generated ${created} Single Invoice(s)`);
+        persistState();
+        renderDashboard();
+        renderStatement();
+        showToast(`Generated ${created} invoice(s)`);
+      } else {
+        showToast('All selected containers already have invoices');
+      }
+      clearBulkSelection();
+    }
+    function bulkShareWhatsApp() {
+      const ids = getSelectedStmtContainerIds();
+      if (!ids.length) return;
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      const lines = ids.map(cid => {
+        const c = state.containers.find(x => x.id === cid);
+        if (!c) return '';
+        const cb = getContainerBalances(c);
+        const rem = cb.activeCurrencies.map(cur => `${cur} ${fmtNum(cb.remaining[cur], cur)}`).join(', ') || '0';
+        return `• *${c.number}* (${c.size}): Rem *${rem}*`;
+      }).filter(Boolean).join('\n');
+      const msg = `*${state.company.name}* — Container Summary for *${cust ? cust.name : ''}*:\n\n${lines}\n\nContact: ${state.company.phone}`;
+      const cleanPhone = (cust?.phone || '').replace(/[^\d]/g, '');
+      window.open(cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
+    // Feature 4: Automated WhatsApp Balance Reminder (customizable template)
     function sendWhatsAppReminder(custId) {
       const cust = state.customers.find(c => c.id === custId);
       if (!cust) return;
@@ -1712,7 +1960,15 @@ service cloud.firestore {
       const summary = dueCurs.length
         ? dueCurs.map(cur => `• *${cur} ${fmtNum(b.remaining[cur], cur)}*`).join('\n')
         : 'All balances are settled.';
-      const msg = `Assalam-o-Alaikum *${cust.name}* (${cust.company}),\n\nThis is a friendly balance reminder from *${state.company.name}* regarding your cleared/delivered containers (${b.count} unit(s)).\n\n*Remaining Payable Balance:*\n${summary}\n\nPlease arrange remittance at your earliest convenience. Contact: ${state.company.phone} / ${state.company.email}`;
+      const tpl = state.company.waTemplate || DEFAULT_WA_TEMPLATE;
+      const msg = tpl
+        .replace(/\{customer\}/g, cust.name || '')
+        .replace(/\{company\}/g, cust.company || '')
+        .replace(/\{companyName\}/g, state.company.name || '')
+        .replace(/\{containers\}/g, String(b.count))
+        .replace(/\{balances\}/g, summary)
+        .replace(/\{phone\}/g, state.company.phone || '')
+        .replace(/\{email\}/g, state.company.email || '');
       const cleanPhone = (cust.phone || '').replace(/[^\d]/g, '');
       const url = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank', 'noopener');
@@ -1788,6 +2044,7 @@ service cloud.firestore {
       if (!canModifyData()) return;
       const c = state.containers.find(x => x.id === activeChargesViewContainerId);
       if (!c) return;
+      const prevCharges = [...(c.charges || [])];
       c.charges = (c.charges || []).filter(ch => ch.id !== chargeId);
       addAudit(`Removed charge line from container ${c.number}`);
       persistState();
@@ -1795,7 +2052,15 @@ service cloud.firestore {
       renderDashboard();
       if (currentTab === 'statement') renderStatement();
       if (currentTab === 'invoices') renderInvoicesTab();
-      showToast('Removed charge line');
+      showToast('Removed charge line', () => {
+        c.charges = prevCharges;
+        persistState();
+        openContainerChargesModal(c.id);
+        renderDashboard();
+        if (currentTab === 'statement') renderStatement();
+        if (currentTab === 'invoices') renderInvoicesTab();
+        showToast('Restored charge line');
+      });
     }
 
     function attachContainerDocument(e) {
@@ -1899,8 +2164,8 @@ service cloud.firestore {
         <div class="ce-charge-row bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs grid grid-cols-12 gap-2 items-center" data-ch-id="${ch.id || ('ch-' + Date.now() + '-' + idx)}">
           <div class="col-span-12 sm:col-span-4"><input type="text" list="charge-suggestions" class="ce-row-label w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-sky-500" placeholder="Enter charge name..." value="${(ch.label || '').replace(/"/g, '&quot;')}"></div>
           <div class="col-span-4 sm:col-span-2"><select onchange="updateContainerModalTotals()" class="ce-row-currency w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-slate-50 outline-none">${CURRENCIES.map(cur => `<option value="${cur}" ${ch.currency === cur ? 'selected' : ''}>${cur}</option>`).join('')}</select></div>
-          <div class="col-span-4 sm:col-span-3"><input type="number" step="0.01" min="0" oninput="updateContainerModalTotals()" class="ce-row-amount w-full px-2 py-1.5 border border-slate-300 rounded-lg font-mono text-right font-bold outline-none" placeholder="Bill" value="${ch.amount !== '' && ch.amount !== undefined ? ch.amount : ''}"></div>
-          <div class="col-span-3 sm:col-span-2"><input type="number" step="0.01" min="0" oninput="updateContainerModalTotals()" class="ce-row-cost w-full px-2 py-1.5 border border-slate-300 rounded-lg font-mono text-right text-slate-600 outline-none" placeholder="Cost" value="${ch.cost !== '' && ch.cost !== undefined ? ch.cost : ''}"></div>
+          <div class="col-span-4 sm:col-span-3"><input type="number" step="0.01" min="0" oninput="updateContainerModalTotals()" onkeydown="handleChargeRowKey(event)" class="ce-row-amount w-full px-2 py-1.5 border border-slate-300 rounded-lg font-mono text-right font-bold outline-none" placeholder="Bill" value="${ch.amount !== '' && ch.amount !== undefined ? ch.amount : ''}"></div>
+          <div class="col-span-3 sm:col-span-2"><input type="number" step="0.01" min="0" oninput="updateContainerModalTotals()" onkeydown="handleChargeRowKey(event)" class="ce-row-cost w-full px-2 py-1.5 border border-slate-300 rounded-lg font-mono text-right text-slate-600 outline-none" placeholder="Cost" value="${ch.cost !== '' && ch.cost !== undefined ? ch.cost : ''}"></div>
           <div class="col-span-1 text-right"><button type="button" onclick="removeModalChargeRow(this)" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold">&times;</button></div>
         </div>
       `).join('');
@@ -1967,6 +2232,93 @@ service cloud.firestore {
       }).join('');
     }
 
+    function handleChargeRowKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addChargeRow('');
+      }
+    }
+
+    function toggleBulkContainersInput(show) {
+      const wrap = document.getElementById('ce-bulk-wrap');
+      if (wrap) wrap.classList.toggle('hidden', !show);
+      if (show) setTimeout(() => document.getElementById('ce-bulk-numbers')?.focus(), 40);
+    }
+
+    function checkDuplicateContainerNumber() {
+      const num = (document.getElementById('ce-number').value || '').trim().toUpperCase();
+      const editId = document.getElementById('ce-id').value;
+      const warn = document.getElementById('ce-dup-warn');
+      if (!warn) return;
+      if (!num) { warn.classList.add('hidden'); return; }
+      const dup = state.containers.find(c => c.number.toUpperCase() === num && c.id !== editId);
+      if (dup) {
+        const cust = state.customers.find(x => x.id === dup.customerId);
+        warn.textContent = `Warning: Container ${num} already exists under ${cust ? cust.name : 'another customer'}.`;
+        warn.classList.remove('hidden');
+      } else {
+        warn.classList.add('hidden');
+      }
+    }
+
+    function copyLastContainerCharges() {
+      const custId = document.getElementById('ce-customer').value;
+      const custConts = state.containers.filter(c => c.customerId === custId);
+      const src = custConts[custConts.length - 1] || state.containers[state.containers.length - 1];
+      if (!src || !(src.charges || []).length) { showToast('No previous container charges found to copy'); return; }
+      const copied = src.charges.map((ch, idx) => ({ id: 'ch-' + Date.now() + '-' + idx, label: ch.label, currency: ch.currency, amount: ch.amount, cost: ch.cost }));
+      renderModalChargeRows(copied);
+      updateContainerModalTotals();
+      showToast(`Copied ${copied.length} charge(s) from ${src.number}`);
+    }
+
+    function renderPresetsBar() {
+      const bar = document.getElementById('ce-presets-bar');
+      if (!bar) return;
+      const list = state.ratePresets || [];
+      if (!list.length) {
+        bar.innerHTML = `<span class="text-slate-400">No saved rate presets yet. Add charges and click "Save Preset" to reuse later.</span>`;
+        return;
+      }
+      bar.innerHTML = list.map(p => `
+        <span class="inline-flex items-center rounded-full bg-violet-50 border border-violet-300 text-violet-900 overflow-hidden">
+          <button type="button" onclick="applyRatePreset('${p.id}')" class="px-2.5 py-0.5 font-semibold hover:bg-violet-100">${p.name} (${p.charges.length})</button>
+          <button type="button" onclick="deleteRatePreset('${p.id}')" title="Delete preset" class="px-1.5 py-0.5 text-violet-600 hover:bg-red-100 hover:text-red-700 font-bold">&times;</button>
+        </span>
+      `).join('');
+    }
+
+    function saveCurrentAsPreset() {
+      const charges = collectModalChargeRows().filter(r => r.label || r.amount > 0 || r.cost > 0);
+      if (!charges.length) { alert('Add at least one charge line before saving a preset.'); return; }
+      const name = prompt('Preset name (e.g., "Standard 40HC Import" or "Kabul Transit"):');
+      if (!name || !name.trim()) return;
+      if (!Array.isArray(state.ratePresets)) state.ratePresets = [];
+      state.ratePresets.push({
+        id: 'pre-' + Date.now(),
+        name: name.trim(),
+        charges: charges.map(r => ({ label: r.label || 'Charge', currency: r.currency, amount: r.amount, cost: r.cost }))
+      });
+      persistState();
+      renderPresetsBar();
+      showToast(`Saved preset "${name.trim()}"`);
+    }
+
+    function applyRatePreset(presetId) {
+      const p = (state.ratePresets || []).find(x => x.id === presetId);
+      if (!p) return;
+      const cloned = p.charges.map((ch, idx) => ({ id: 'ch-' + Date.now() + '-' + idx, label: ch.label, currency: ch.currency, amount: ch.amount, cost: ch.cost }));
+      renderModalChargeRows(cloned);
+      updateContainerModalTotals();
+      showToast(`Applied preset "${p.name}"`);
+    }
+
+    function deleteRatePreset(presetId) {
+      state.ratePresets = (state.ratePresets || []).filter(x => x.id !== presetId);
+      persistState();
+      renderPresetsBar();
+    }
+
     function openContainerModal(containerId = null, defaultCustId = null) {
       if (!canModifyData()) return;
       const custSel = document.getElementById('ce-customer');
@@ -1986,40 +2338,68 @@ service cloud.firestore {
       document.getElementById('ce-date').value = existing ? (existing.date || '') : new Date().toISOString().slice(0, 10);
       defCurSel.value = existing?.charges?.[0]?.currency || 'USD';
       modalPaidByCurrency = existing ? { ...(existing.paidByCurrency || {}) } : {};
+
+      const bulkWrap = document.getElementById('ce-bulk-wrap');
+      const bulkToggle = document.getElementById('ce-bulk-toggle-wrap');
+      const bulkNums = document.getElementById('ce-bulk-numbers');
+      if (bulkWrap) bulkWrap.classList.add('hidden');
+      if (bulkToggle) bulkToggle.classList.toggle('hidden', !!existing);
+      if (bulkNums) bulkNums.value = '';
+
+      renderPresetsBar();
       renderModalChargeRows(existing ? (existing.charges || []) : []);
       updateContainerModalTotals();
+      checkDuplicateContainerNumber();
       openModal('modal-container-edit');
     }
 
     function saveContainerModal() {
       if (!canModifyData()) return;
-      const num = (document.getElementById('ce-number').value || '').trim().toUpperCase();
-      if (!num) { alert('Please enter Container Number.'); return; }
       const id = document.getElementById('ce-id').value;
       const existing = id ? state.containers.find(x => x.id === id) : null;
       const charges = collectModalChargeRows().filter(r => r.label || r.amount > 0 || r.cost > 0).map(r => ({ ...r, label: r.label || 'Charge' }));
+      const bulkRaw = (!id && document.getElementById('ce-bulk-wrap') && !document.getElementById('ce-bulk-wrap').classList.contains('hidden'))
+        ? (document.getElementById('ce-bulk-numbers').value || '') : '';
+      const singleNum = (document.getElementById('ce-number').value || '').trim().toUpperCase();
+      const bulkNums = bulkRaw.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+      const numbersToCreate = !id && bulkNums.length ? Array.from(new Set(bulkNums)) : [singleNum];
 
-      const payload = {
-        id: id || ('cont-' + Date.now()),
-        customerId: document.getElementById('ce-customer').value,
-        number: num,
-        size: document.getElementById('ce-size').value,
-        date: document.getElementById('ce-date').value,
-        charges,
-        paidByCurrency: { ...modalPaidByCurrency },
-        attachments: existing?.attachments || []
-      };
+      if (!numbersToCreate[0]) { alert('Please enter Container Number.'); return; }
 
       if (id) {
+        const payload = {
+          id,
+          customerId: document.getElementById('ce-customer').value,
+          number: singleNum,
+          size: document.getElementById('ce-size').value,
+          date: document.getElementById('ce-date').value,
+          charges,
+          paidByCurrency: { ...modalPaidByCurrency },
+          attachments: existing?.attachments || []
+        };
         const idx = state.containers.findIndex(x => x.id === id);
         if (idx >= 0) state.containers[idx] = payload;
-        addAudit(`Updated container ${num} (${charges.length} charge lines)`);
-        showToast(`Updated container ${num}`);
+        addAudit(`Updated container ${singleNum} (${charges.length} charge lines)`);
+        showToast(`Updated container ${singleNum}`);
       } else {
-        state.containers.push(payload);
-        state.selectedCustomerId = payload.customerId;
-        addAudit(`Added container ${num}`);
-        showToast(`Added container ${num}`);
+        const custId = document.getElementById('ce-customer').value;
+        const size = document.getElementById('ce-size').value;
+        const date = document.getElementById('ce-date').value;
+        numbersToCreate.forEach((num, idx) => {
+          state.containers.push({
+            id: 'cont-' + Date.now() + '-' + idx,
+            customerId: custId,
+            number: num,
+            size,
+            date,
+            charges: charges.map((ch, cidx) => ({ ...ch, id: 'ch-' + Date.now() + '-' + idx + '-' + cidx })),
+            paidByCurrency: idx === 0 ? { ...modalPaidByCurrency } : {},
+            attachments: []
+          });
+        });
+        state.selectedCustomerId = custId;
+        addAudit(`Added ${numbersToCreate.length} container(s): ${numbersToCreate.join(', ')}`);
+        showToast(numbersToCreate.length > 1 ? `Added ${numbersToCreate.length} containers` : `Added container ${numbersToCreate[0]}`);
       }
 
       persistState();
@@ -2033,14 +2413,33 @@ service cloud.firestore {
       if (!canModifyData()) return;
       const c = state.containers.find(x => x.id === containerId);
       if (!c || !confirm(`Delete container ${c.number}?`)) return;
+      const prevContainers = [...state.containers];
+      const prevInvoices = [...state.singleInvoices];
       state.containers = state.containers.filter(x => x.id !== containerId);
       state.singleInvoices = state.singleInvoices.filter(inv => inv.containerId !== containerId);
       addAudit(`Deleted container ${c.number}`);
       persistState();
-      showToast(`Deleted container ${c.number}`);
       renderDashboard();
       if (currentTab === 'statement') renderStatement();
       if (currentTab === 'invoices') renderInvoicesTab();
+      showToast(`Deleted container ${c.number}`, () => {
+        state.containers = prevContainers;
+        state.singleInvoices = prevInvoices;
+        persistState();
+        renderDashboard();
+        if (currentTab === 'statement') renderStatement();
+        if (currentTab === 'invoices') renderInvoicesTab();
+        showToast(`Restored container ${c.number}`);
+      });
+    }
+
+    function getNextInvoiceSeqNumber() {
+      let maxSeq = 1000;
+      state.singleInvoices.forEach(inv => {
+        const m = String(inv.id || '').match(/(\d+)$/);
+        if (m) maxSeq = Math.max(maxSeq, Number(m[1]) || 1000);
+      });
+      return maxSeq + 1;
     }
 
     // =========================================================================
@@ -2056,10 +2455,10 @@ service cloud.firestore {
       document.getElementById('invno-container-id').value = c.id;
       document.getElementById('invno-mode').value = 'create';
       document.getElementById('invno-container-label').textContent = `Container: ${c.number} (${c.size})`;
-      document.getElementById('invno-input').value = '';
+      document.getElementById('invno-input').value = `INV-${new Date().getFullYear()}-${getNextInvoiceSeqNumber()}`;
       document.getElementById('invno-date').value = new Date().toISOString().slice(0, 10);
       openModal('modal-invoice-number');
-      setTimeout(() => document.getElementById('invno-input').focus(), 60);
+      setTimeout(() => { const el = document.getElementById('invno-input'); el.focus(); el.select(); }, 60);
     }
 
     function openEditInvoiceNumberModal() {
@@ -2229,10 +2628,18 @@ service cloud.firestore {
       if (!canModifyData()) return;
       const inv = state.singleInvoices.find(i => i.id === state.activeInvoiceId);
       if (!inv || !confirm(`Delete invoice ${inv.id}?`)) return;
+      const prevInvoices = [...state.singleInvoices];
+      const prevActive = state.activeInvoiceId;
       state.singleInvoices = state.singleInvoices.filter(i => i.id !== inv.id);
       state.activeInvoiceId = state.singleInvoices[0]?.id || null;
       addAudit(`Deleted single invoice ${inv.id}`);
-      persistState(); renderInvoicesTab(); showToast(`Deleted invoice ${inv.id}`);
+      persistState(); renderInvoicesTab();
+      showToast(`Deleted invoice ${inv.id}`, () => {
+        state.singleInvoices = prevInvoices;
+        state.activeInvoiceId = prevActive;
+        persistState(); renderInvoicesTab();
+        showToast(`Restored invoice ${inv.id}`);
+      });
     }
 
     // =========================================================================
@@ -2652,12 +3059,47 @@ service cloud.firestore {
       const curSel = document.getElementById('pay-currency');
       if (curSel.options.length === 0) CURRENCIES.forEach(cur => curSel.add(new Option(cur, cur)));
       if (custConts[0]?.charges?.[0]?.currency) curSel.value = custConts[0].charges[0].currency;
+      const fxSel = document.getElementById('pay-fx-received-cur');
+      if (fxSel && fxSel.options.length === 0) CURRENCIES.forEach(cur => fxSel.add(new Option(cur, cur)));
+      if (fxSel) fxSel.value = 'USD';
+      const fxAmt = document.getElementById('pay-fx-received-amt');
+      if (fxAmt) fxAmt.value = '';
       document.getElementById('pay-amount').value = '';
       document.getElementById('pay-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('pay-ref').value = '';
       document.getElementById('pay-from-wallet').checked = false;
       updatePayWalletHint();
       openModal('modal-payment');
+    }
+
+    function fillFullRemainingPayment() {
+      const custId = document.getElementById('pay-customer-id').value;
+      const contId = document.getElementById('pay-container-id').value;
+      const cur = document.getElementById('pay-currency').value;
+      let rem = 0;
+      if (contId) {
+        const c = state.containers.find(x => x.id === contId);
+        if (c) rem = getContainerBalances(c).remaining[cur] || 0;
+      } else {
+        rem = getCustomerBalances(custId).remaining[cur] || 0;
+      }
+      document.getElementById('pay-amount').value = rem > 0 ? Number(rem.toFixed(DECIMALS[cur] || 0)) : 0;
+      if (rem <= 0) showToast(`No remaining balance in ${cur}`);
+    }
+
+    function applyCrossCurrencyPayment() {
+      const recvCur = document.getElementById('pay-fx-received-cur').value;
+      const recvAmt = Number(document.getElementById('pay-fx-received-amt').value) || 0;
+      const targetCur = document.getElementById('pay-currency').value;
+      if (recvAmt <= 0) { showToast('Enter received cash amount to convert'); return; }
+      const rRecv = Number(state.fxRates[recvCur]) || 1;
+      const rTarget = Number(state.fxRates[targetCur]) || 1;
+      const converted = (recvAmt / rRecv) * rTarget;
+      const dec = DECIMALS[targetCur] || 0;
+      document.getElementById('pay-amount').value = converted.toFixed(dec);
+      const refEl = document.getElementById('pay-ref');
+      if (!refEl.value) refEl.value = `FX ${fmtNum(recvAmt, recvCur)} ${recvCur} -> ${targetCur}`;
+      showToast(`Converted ${fmtNum(recvAmt, recvCur)} ${recvCur} = ${fmtNum(converted, targetCur)} ${targetCur}`);
     }
 
     function updatePayWalletHint() {
@@ -2824,6 +3266,8 @@ service cloud.firestore {
       document.getElementById('set-comp-phone').value = state.company.phone || '';
       document.getElementById('set-comp-email').value = state.company.email || '';
       document.getElementById('set-comp-address').value = state.company.address || '';
+      const waTplEl = document.getElementById('set-wa-template');
+      if (waTplEl) waTplEl.value = state.company.waTemplate || DEFAULT_WA_TEMPLATE;
       renderLogoPreviewInSettings();
 
       document.getElementById('settings-staff-list').innerHTML = (state.staffUsers || []).map(u => `
@@ -2988,12 +3432,115 @@ service cloud.firestore {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCheckMultiDevice(false); });
     }
 
+    function downloadSnapshotPNG(kind) {
+      const tpl = getActiveTemplate();
+      const canvas = document.createElement('canvas');
+      const isStmt = kind === 'statement';
+      canvas.width = isStmt ? 1200 : 900;
+      let y = 26;
+      const ctx = canvas.getContext('2d');
+
+      let cust, docTitle, rows = [], summaryLines = [];
+      if (isStmt) {
+        cust = state.customers.find(c => c.id === state.selectedCustomerId);
+        if (!cust) return;
+        docTitle = `CUSTOMER STATEMENT — ${cust.name} (${cust.company})`;
+        const conts = state.containers.filter(c => c.customerId === cust.id);
+        rows = conts.map(c => {
+          const cb = getContainerBalances(c);
+          const bill = cb.activeCurrencies.map(cur => `${cur} ${fmtNum(cb.billed[cur], cur)}`).join(' | ') || '0';
+          const rem = cb.activeCurrencies.filter(cur => cb.remaining[cur] > 0).map(cur => `${cur} ${fmtNum(cb.remaining[cur], cur)}`).join(' | ') || 'PAID';
+          return [c.number, c.size, c.date || '-', bill, rem];
+        });
+        const bal = getCustomerBalances(cust.id);
+        CURRENCIES.forEach(cur => {
+          if (bal.billed[cur] > 0 || bal.paid[cur] > 0) summaryLines.push(`${cur}: Billed ${fmtNum(bal.billed[cur], cur)}  |  Paid ${fmtNum(bal.paid[cur], cur)}  |  Rem ${fmtNum(bal.remaining[cur], cur)}`);
+        });
+      } else {
+        const inv = state.singleInvoices.find(i => i.id === state.activeInvoiceId);
+        if (!inv) { showToast('No active invoice selected'); return; }
+        const c = state.containers.find(x => x.id === inv.containerId);
+        cust = state.customers.find(x => x.id === inv.customerId);
+        if (!c || !cust) return;
+        docTitle = `INVOICE ${inv.id} — Container ${c.number} (${c.size})`;
+        rows = (c.charges || []).map((ch, idx) => [`#${idx + 1}`, ch.label, ch.currency, fmtNum(ch.amount, ch.currency)]);
+        const cb = getContainerBalances(c);
+        cb.activeCurrencies.forEach(cur => {
+          summaryLines.push(`${cur}: Billed ${fmtNum(cb.billed[cur], cur)}  |  Paid ${fmtNum(cb.paid[cur], cur)}  |  Rem ${fmtNum(cb.remaining[cur], cur)}`);
+        });
+      }
+
+      canvas.height = Math.max(520, 310 + rows.length * 36 + summaryLines.length * 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header bar
+      ctx.fillStyle = tpl.headerBg;
+      ctx.fillRect(0, 0, canvas.width, 118);
+      ctx.fillStyle = tpl.headerText;
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(state.company.name || '', 32, 42);
+      ctx.font = '13px sans-serif';
+      ctx.fillText(`Addr: ${state.company.address || ''}`, 32, 68);
+      ctx.fillText(`WhatsApp: ${state.company.phone || ''}   |   Email: ${state.company.email || ''}`, 32, 92);
+
+      // Subhead
+      y = 152;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(docTitle, 32, y);
+      ctx.fillStyle = '#475569';
+      ctx.font = '13px sans-serif';
+      ctx.fillText(`Customer: ${cust.name} — ${cust.company} | Date: ${new Date().toLocaleDateString('en-GB')}`, 32, y + 24);
+
+      // Table Header
+      y = 205;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(32, y, canvas.width - 64, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px sans-serif';
+      const cols = isStmt ? [44, 240, 340, 480, 860] : [44, 110, 520, 720];
+      const headers = isStmt ? ['Container #', 'Size', 'Date', 'Billed', 'Remaining'] : ['#', 'Charge Description', 'Currency', 'Amount'];
+      headers.forEach((h, i) => ctx.fillText(h, cols[i], y + 22));
+      y += 40;
+
+      // Rows
+      ctx.font = '13px monospace';
+      rows.forEach((r, idx) => {
+        if (idx % 2 === 1) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(32, y - 6, canvas.width - 64, 32); }
+        ctx.fillStyle = '#0f172a';
+        r.forEach((cell, i) => ctx.fillText(String(cell).slice(0, 42), cols[i], y + 14));
+        y += 34;
+      });
+
+      // Summary box
+      y += 16;
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(32, y, canvas.width - 64, Math.max(46, summaryLines.length * 24 + 24));
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 14px monospace';
+      summaryLines.forEach((ln, idx) => ctx.fillText(ln, 48, y + 26 + idx * 24));
+
+      const fname = isStmt ? `Statement_${cust.code}.png` : `Invoice_${state.activeInvoiceId}.png`;
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 800);
+        showToast(`Saved PNG snapshot: ${fname}`);
+      }, 'image/png');
+    }
+
     function saveCompanyProfile() {
       if (!canModifyData()) return;
       state.company.name = document.getElementById('set-comp-name').value.trim() || state.company.name;
       state.company.phone = document.getElementById('set-comp-phone').value.trim();
       state.company.email = document.getElementById('set-comp-email').value.trim();
       state.company.address = document.getElementById('set-comp-address').value.trim();
+      const waTplEl = document.getElementById('set-wa-template');
+      if (waTplEl) state.company.waTemplate = waTplEl.value.trim() || DEFAULT_WA_TEMPLATE;
       addAudit('Updated company profile & email');
       persistState(); renderBrandHeader(); showToast('Company profile updated');
     }
@@ -3053,6 +3600,22 @@ service cloud.firestore {
       renderDashboard();
       syncCheckMultiDevice(false);
       startMultiDeviceSyncLoop();
+
+      // Ctrl+K Quick Search shortcut & click-outside dismiss
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          const inp = document.getElementById('sidebar-global-search');
+          if (inp) { inp.focus(); inp.select(); }
+        } else if (e.key === 'Escape') {
+          document.getElementById('sidebar-search-results')?.classList.add('hidden');
+        }
+      });
+      document.addEventListener('click', (e) => {
+        const res = document.getElementById('sidebar-search-results');
+        const inp = document.getElementById('sidebar-global-search');
+        if (res && inp && !res.contains(e.target) && e.target !== inp) res.classList.add('hidden');
+      });
     });
   </script>
 </body>
